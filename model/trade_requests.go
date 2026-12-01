@@ -49,9 +49,11 @@ type OrderTransactionsRequest struct {
 	OrderId   int64  `json:"order_id,omitempty"`
 	Symbol    string `json:"symbol,omitempty"`
 	SecType   string `json:"sec_type,omitempty"`
-	// Deprecated: will be removed in a future version; use SinceDate/ToDate instead.
+	// Deprecated: will be removed in a future version; use SinceDate/ToDate instead
+	// (millisecond timestamp -> yyyyMMdd string).
 	StartDate int64 `json:"start_date,omitempty"` // ms 时间戳
-	// Deprecated: will be removed in a future version; use SinceDate/ToDate instead.
+	// Deprecated: will be removed in a future version; use SinceDate/ToDate instead
+	// (millisecond timestamp -> yyyyMMdd string).
 	EndDate   int64   `json:"end_date,omitempty"`
 	SinceDate string  `json:"since_date,omitempty"` // yyyyMMdd
 	ToDate    string  `json:"to_date,omitempty"`
