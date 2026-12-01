@@ -5,6 +5,12 @@ All notable changes to the Tiger Brokers OpenAPI Go SDK will be documented in th
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.8] - 2026-12-01
+
+### Deprecated
+
+- `OrderTransactionsRequest.StartDate` / `EndDate` 标记为废弃，后续版本将删除，请改用 `SinceDate` / `ToDate`（`yyyyMMdd`）。
+
 ## [0.5.7] - 2026-11-26
 
 ### New
