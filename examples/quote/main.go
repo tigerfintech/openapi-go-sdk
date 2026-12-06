@@ -74,7 +74,8 @@ func main() {
 		ok("GetMarketState(US)", "(empty)")
 	}
 
-	if briefs, err := qc.GetRealTimeQuote(model.BriefRequest{Symbols: []string{"AAPL", "TSLA"}}); err != nil {
+	includeOvernight := true
+	if briefs, err := qc.GetRealTimeQuote(model.BriefRequest{Symbols: []string{"AAPL", "TSLA"}, IncludeOvernight: &includeOvernight}); err != nil {
 		fail("GetRealTimeQuote", err)
 	} else {
 		summary := make([]string, 0, len(briefs))

@@ -134,6 +134,7 @@ type StockDelayBriefsRequest struct {
 type BriefRequest struct {
 	Symbols            []string `json:"symbols,omitempty"`
 	IncludeHourTrading *bool    `json:"include_hour_trading,omitempty"`
+	IncludeOvernight   *bool    `json:"include_overnight,omitempty"`
 	SecType            string   `json:"sec_type,omitempty"`
 	Lang               string   `json:"lang,omitempty"`
 }
