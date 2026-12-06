@@ -169,7 +169,8 @@ func TestGetRealTimeQuote(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !strings.Contains(biz, `"include_hour_trading":true`) || strings.Contains(biz, "includeOvernight") {
+			if !strings.Contains(biz, `"include_hour_trading":true`) ||
+				strings.Contains(biz, `"includeOvernight"`) || strings.Contains(biz, `"IncludeOvernight"`) {
 				t.Fatalf("wrong wire fields: %s", biz)
 			}
 			if tc.want == "" && strings.Contains(biz, "include_overnight") || tc.want != "" && !strings.Contains(biz, tc.want) {
