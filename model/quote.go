@@ -21,10 +21,25 @@ type OptionHourTrading struct {
 }
 
 // Brief 实时快照(quote_real_time)
+// OvernightTrading is an optional US overnight trade snapshot.
+// Symbol and bid/ask prices are available on the parent Brief.
+type OvernightTrading struct {
+	LatestPrice   *float64 `json:"latestPrice,omitempty"`
+	PreClose      *float64 `json:"preClose,omitempty"`
+	Volume        *int64   `json:"volume,omitempty"`
+	Amount        *float64 `json:"amount,omitempty"`
+	Change        *float64 `json:"change,omitempty"`
+	ChangeRate    *float64 `json:"changeRate,omitempty"`
+	Amplitude     *float64 `json:"amplitude,omitempty"`
+	Timestamp     *int64   `json:"timestamp,omitempty"`
+	TradingStatus *int     `json:"tradingStatus,omitempty"`
+}
+
 type Brief struct {
-	CumVolume   *int64             `json:"cumVolume,omitempty"`
-	CumAmount   *float64           `json:"cumAmount,omitempty"`
-	HourTrading *OptionHourTrading `json:"hourTrading,omitempty"`
+	CumVolume        *int64             `json:"cumVolume,omitempty"`
+	CumAmount        *float64           `json:"cumAmount,omitempty"`
+	HourTrading      *OptionHourTrading `json:"hourTrading,omitempty"`
+	OvernightTrading *OvernightTrading  `json:"overnightTrading,omitempty"`
 
 	Symbol       string  `json:"symbol"`
 	Open         float64 `json:"open,omitempty"`

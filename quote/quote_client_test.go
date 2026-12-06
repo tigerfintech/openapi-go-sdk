@@ -146,6 +146,40 @@ func TestGetRealTimeQuote(t *testing.T) {
 	if len(data) != 1 || data[0].Symbol != "BTCUSD" || data[0].Amount != 987654.32 {
 		t.Fatalf("GetRealTimeQuote CC amount 解码错误: %+v", data)
 	}
+
+	for _, tc := range []struct {
+		name string
+		flag *bool
+		want string
+	}{
+		{"omitted", nil, ""},
+		{"false", boolPtr(false), `"include_overnight":false`},
+		{"true", boolPtr(true), `"include_overnight":true`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var biz string
+			server := mockServerCapture(t, "quote_real_time", []map[string]interface{}{{
+				"symbol": "AAPL", "bidPrice": 150.0,
+				"overnightTrading": map[string]interface{}{"latestPrice": 152.5, "volume": 0, "tradingStatus": 5},
+			}}, &biz)
+			defer server.Close()
+			quotes, err := newTestQuoteClient(server.URL).GetRealTimeQuote(model.BriefRequest{
+				Symbols: []string{"AAPL"}, IncludeHourTrading: boolPtr(true), IncludeOvernight: tc.flag,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(biz, `"include_hour_trading":true`) || strings.Contains(biz, "includeOvernight") {
+				t.Fatalf("wrong wire fields: %s", biz)
+			}
+			if tc.want == "" && strings.Contains(biz, "include_overnight") || tc.want != "" && !strings.Contains(biz, tc.want) {
+				t.Fatalf("wrong overnight flag: %s", biz)
+			}
+			if len(quotes) != 1 || quotes[0].OvernightTrading == nil || quotes[0].OvernightTrading.Volume == nil || *quotes[0].OvernightTrading.Volume != 0 || quotes[0].BidPrice != 150.0 {
+				t.Fatalf("wrong overnight snapshot: %+v", quotes)
+			}
+		})
+	}
 }
 
 func TestGetKline(t *testing.T) {

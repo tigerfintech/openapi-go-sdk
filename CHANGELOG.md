@@ -5,6 +5,12 @@ All notable changes to the Tiger Brokers OpenAPI Go SDK will be documented in th
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.8] - 2026-12-06
+
+### New
+
+- `GetRealTimeQuote` 支持通过可选 `IncludeOvernight` 获取美股夜盘实时行情，结果新增可选的 `OvernightTrading` 快照。
+
 ## [0.5.7] - 2026-11-26
 
 ### New
