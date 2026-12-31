@@ -5,6 +5,73 @@ import (
 	"testing"
 )
 
+func TestMarketOnOpenAndCloseOrder(t *testing.T) {
+	for _, tt := range []struct {
+		name      string
+		build     func(string, string, string, string, int64) OrderRequest
+		orderType string
+	}{
+		{"open", MOOOrder, "MOO"},
+		{"close", MOCOrder, "MOC"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			order := tt.build("test_account", "AAPL", "STK", "BUY", 100)
+			data, err := json.Marshal(order)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var wire map[string]json.RawMessage
+			if err := json.Unmarshal(data, &wire); err != nil {
+				t.Fatal(err)
+			}
+			defaults := map[string]string{
+				"account": `"test_account"`, "symbol": `"AAPL"`, "sec_type": `"STK"`, "action": `"BUY"`,
+				"total_quantity": "100", "order_type": `"` + tt.orderType + `"`,
+				"time_in_force": `"DAY"`, "trading_session_type": `"RTH"`,
+			}
+			if len(wire) != len(defaults) {
+				t.Errorf("factory fields differ: %s", data)
+			}
+			for key, want := range defaults {
+				if string(wire[key]) != want {
+					t.Errorf("%s = %s, want %s", key, wire[key], want)
+				}
+			}
+			if _, ok := wire["outside_rth"]; ok {
+				t.Errorf("outside_rth should be omitted when false: %s", data)
+			}
+			// 默认值仅用于新对象；调用者的时段、有效期与数量精度照常编码。
+			scale := 0
+			order.TotalQuantityScale = &scale
+			order.TimeInForce = "GTC"
+			order.TradingSessionType = "FULL"
+			order.OutsideRth = true
+			data, err = json.Marshal(order)
+			if err != nil {
+				t.Fatal(err)
+			}
+			wire = nil
+			if err := json.Unmarshal(data, &wire); err != nil {
+				t.Fatal(err)
+			}
+			for key, want := range map[string]string{
+				"order_type": `"` + tt.orderType + `"`, "time_in_force": `"GTC"`,
+				"trading_session_type": `"FULL"`, "total_quantity_scale": "0",
+				"outside_rth": "true",
+			} {
+				if string(wire[key]) != want {
+					t.Errorf("%s = %s, want %s", key, wire[key], want)
+				}
+			}
+			for _, key := range []string{"limit_price", "aux_price", "trigger_count"} {
+				if _, ok := wire[key]; ok {
+					t.Errorf("unexpected field %s: %s", key, data)
+				}
+			}
+		})
+	}
+}
+
 // 测试 MarketOrder 构造函数
 func TestMarketOrder(t *testing.T) {
 	o := MarketOrder("U123456", "AAPL", "STK", "BUY", 100)

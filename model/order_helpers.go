@@ -15,6 +15,26 @@ func MarketOrder(account, symbol, secType, action string, quantity int64) OrderR
 	}
 }
 
+// MOOOrder 构造开盘市价单，默认 DAY/RTH，不指定客户价格。
+// 数量精度可通过返回值的 TotalQuantityScale 显式设置。
+func MOOOrder(account, symbol, secType, action string, quantity int64) OrderRequest {
+	order := MarketOrder(account, symbol, secType, action, quantity)
+	order.OrderType = string(OrderTypeMOO)
+	order.TradingSessionType = string(TradingSessionTypeRTH)
+	order.OutsideRth = false
+	return order
+}
+
+// MOCOrder 构造收盘市价单，默认 DAY/RTH，不指定客户价格。
+// 数量精度可通过返回值的 TotalQuantityScale 显式设置。
+func MOCOrder(account, symbol, secType, action string, quantity int64) OrderRequest {
+	order := MarketOrder(account, symbol, secType, action, quantity)
+	order.OrderType = string(OrderTypeMOC)
+	order.TradingSessionType = string(TradingSessionTypeRTH)
+	order.OutsideRth = false
+	return order
+}
+
 // LimitOrder 构造限价单
 func LimitOrder(account, symbol, secType, action string, quantity int64, limitPrice float64) OrderRequest {
 	return OrderRequest{

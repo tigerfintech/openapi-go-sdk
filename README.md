@@ -5,7 +5,7 @@ Go SDK for Tiger Brokers OpenAPI, providing market data queries, order placement
 [![Go Reference](https://pkg.go.dev/badge/github.com/tigerfintech/openapi-go-sdk.svg)](https://pkg.go.dev/github.com/tigerfintech/openapi-go-sdk)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-> Current version: **0.5.9** — see [CHANGELOG.md](./CHANGELOG.md).
+> Current version: **0.6.0** — see [CHANGELOG.md](./CHANGELOG.md).
 
 ## Features
 
@@ -204,6 +204,19 @@ positions, err := tc.Positions()
 // Query assets
 assets, err := tc.Assets()
 ```
+
+### Conditional orders and MOO/MOC
+
+Set `OrderRequest.Conditions` explicitly. Set `TriggerCount` on creation and its preview when needed;
+build the modification request without copying it. OCA and attached-order helpers do not generate
+conditions for legs; configure conditions on the applicable OCA member explicitly. `MOOOrder` and
+`MOCOrder` default to DAY, RTH, and `OutsideRth=false`. Requests use native `encoding/json`:
+`outside_rth=false` is omitted by `omitempty`, while `true` is sent. There is no factory-specific
+serialization marker. US STK supports MOO/MOC; FCN supports MOC only. Availability is subject to
+trading-session restrictions and excludes paper trading.
+
+The existing integration suite has one ordinary conditional BUY limit-order round trip,
+including preview and verification of a changed trigger price.
 
 ## News
 
@@ -419,7 +432,7 @@ Tiger 证券 OpenAPI Go SDK，提供行情查询、订单交易、账户管理�
 [![Go Reference](https://pkg.go.dev/badge/github.com/tigerfintech/openapi-go-sdk.svg)](https://pkg.go.dev/github.com/tigerfintech/openapi-go-sdk)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-> 当前版本：**0.5.9**，详见 [CHANGELOG.md](./CHANGELOG.md)。
+> 当前版本：**0.6.0**，详见 [CHANGELOG.md](./CHANGELOG.md)。
 
 ## 功能特性
 

@@ -5,6 +5,11 @@ package model
 type Contract struct {
 	// 合约 ID
 	ContractId int64 `json:"contractId,omitempty"`
+	// ConditionalOrderSupported is nil when the field is absent or null.
+	ConditionalOrderSupported *bool `json:"conditionalOrderSupported,omitempty"`
+	// AvailableConditionalOrderTypes preserves wire strings, including unknown types.
+	// A decoded empty array is non-nil; absent or null fields are nil.
+	AvailableConditionalOrderTypes []string `json:"availableConditionalOrderTypes,omitempty"`
 	// 标的代码（如 AAPL）
 	Symbol string `json:"symbol"`
 	// 证券类型（STK/OPT/FUT/WAR/CASH/FUND 等）

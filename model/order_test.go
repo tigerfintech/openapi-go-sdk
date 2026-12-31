@@ -10,6 +10,154 @@ import (
 
 // === Order (响应模型) 测试 ===
 
+func TestOrderRequestJSONKeepsOrdinaryOutsideRthDefaults(t *testing.T) {
+	for _, tt := range []struct {
+		name  string
+		order OrderRequest
+		want  string
+	}{
+		{"zero", OrderRequest{}, `{}`},
+		{"literal_false", OrderRequest{OutsideRth: false}, `{}`},
+		{"literal_true", OrderRequest{OutsideRth: true}, `{"outside_rth":true}`},
+		{"literal_moo", OrderRequest{OrderType: "MOO", TradingSessionType: "RTH"}, `{"order_type":"MOO","trading_session_type":"RTH"}`},
+		{"literal_moc", OrderRequest{OrderType: "MOC", TradingSessionType: "RTH"}, `{"order_type":"MOC","trading_session_type":"RTH"}`},
+		{"market", MarketOrder("test_account", "AAPL", "STK", "BUY", 100), `{"account":"test_account","action":"BUY","order_type":"MKT","total_quantity":100,"time_in_force":"DAY","symbol":"AAPL","sec_type":"STK"}`},
+		{"limit", LimitOrder("test_account", "AAPL", "STK", "BUY", 100, 99), `{"account":"test_account","action":"BUY","order_type":"LMT","total_quantity":100,"limit_price":99,"time_in_force":"DAY","symbol":"AAPL","sec_type":"STK"}`},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			data, err := json.Marshal(tt.order)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(data) != tt.want {
+				t.Fatalf("ordinary JSON changed: %s, want %s", data, tt.want)
+			}
+		})
+	}
+}
+
+func TestOrderConditionsFromAPIJSON(t *testing.T) {
+	apiJSON := `{"id":42,"symbol":"AAPL","status":"UNKNOWN_STATUS","tradingSessionType":"RTH","triggerCount":2,"conditions":[
+		{"id":1,"type":"PRICE","value":"100.0000","operator":"GE","conjunction":"OR","contractId":9223372036854770000,"tradingSessionType":"FULL","contractInfo":{
+			"secType":"OPT","symbol":"TSLA","expiry":"20261218","strike":"100.0000","market":"US","right":"CALL","contractMajorDescription":"特斯拉期权","contractExtraDescription":""}},
+		{"id":2,"type":"ASK_PRICE","value":"200.0000","operator":"LE","contractId":2147483648,"tradingSessionType":"OVERNIGHT","contractInfo":{"symbol":"MSFT","expiry":null,"strike":"","unknown":"ignored"}},
+		{"id":2,"type":"BID_PRICE","value":"300.0000","operator":"NE","contractInfo":null}
+	]}`
+	var order Order
+	if err := json.Unmarshal([]byte(apiJSON), &order); err != nil {
+		t.Fatal(err)
+	}
+	if order.Status != "UNKNOWN_STATUS" || order.TradingSessionType != "RTH" || len(order.Conditions) != 3 {
+		t.Fatalf("unexpected order: %+v", order)
+	}
+	if order.TriggerCount == nil || *order.TriggerCount != 2 {
+		t.Fatalf("triggerCount lost: %+v", order.TriggerCount)
+	}
+	for i, want := range []int{1, 2, 2} {
+		if order.Conditions[i].ID == nil || *order.Conditions[i].ID != want {
+			t.Errorf("group %d lost: %+v", i, order.Conditions[i])
+		}
+	}
+	first := order.Conditions[0]
+	if first.ContractID == nil || *first.ContractID != 9223372036854770000 || first.Value != "100.0000" || first.TradingSessionType != "FULL" {
+		t.Fatalf("condition fields lost: %+v", first)
+	}
+	info := first.ContractInfo
+	if info == nil {
+		t.Fatal("contractInfo lost")
+	}
+	for _, field := range []struct {
+		value *string
+		want  string
+	}{
+		{info.SecType, "OPT"}, {info.Symbol, "TSLA"}, {info.Expiry, "20261218"}, {info.Strike, "100.0000"},
+		{info.Market, "US"}, {info.Right, "CALL"}, {info.ContractMajorDescription, "特斯拉期权"}, {info.ContractExtraDescription, ""},
+	} {
+		if field.value == nil || *field.value != field.want {
+			t.Errorf("contractInfo value = %v, want %q", field.value, field.want)
+		}
+	}
+	second := order.Conditions[1].ContractInfo
+	if second == nil || second.Expiry != nil || second.SecType != nil || second.Strike == nil || *second.Strike != "" {
+		t.Fatalf("partial/null/empty fields lost: %+v", second)
+	}
+	if order.Conditions[2].ContractInfo != nil {
+		t.Fatal("null contractInfo should remain nil")
+	}
+
+	encoded, err := json.Marshal(order)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var roundTrip Order
+	if err := json.Unmarshal(encoded, &roundTrip); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(order, roundTrip) {
+		t.Fatalf("response round-trip differs: %s", encoded)
+	}
+	var wire struct {
+		Conditions []map[string]json.RawMessage `json:"conditions"`
+	}
+	if err := json.Unmarshal(encoded, &wire); err != nil {
+		t.Fatal(err)
+	}
+	var contractInfo map[string]json.RawMessage
+	if err := json.Unmarshal(wire.Conditions[0]["contractInfo"], &contractInfo); err != nil {
+		t.Fatal(err)
+	}
+	if len(contractInfo) != 8 || string(contractInfo["contractExtraDescription"]) != `""` {
+		t.Fatalf("all eight fields, including empty string, must survive: %s", encoded)
+	}
+}
+
+func TestOrderConditionMissingValues(t *testing.T) {
+	for _, raw := range []string{
+		`{}`, `{"conditions":null}`, `{"conditions":[]}`,
+		`{"conditions":[{}]}`, `{"conditions":[{"id":null,"contractId":null,"contractInfo":null}]}`,
+		`{"conditions":[{"contractInfo":{}}]}`,
+	} {
+		t.Run(raw, func(t *testing.T) {
+			var order Order
+			if err := json.Unmarshal([]byte(raw), &order); err != nil {
+				t.Fatal(err)
+			}
+			for _, condition := range order.Conditions {
+				if condition.ID != nil || condition.ContractID != nil {
+					t.Fatalf("missing ID fabricated: %+v", condition)
+				}
+				if condition.ContractInfo != nil && !reflect.DeepEqual(*condition.ContractInfo, ConditionContractInfo{}) {
+					t.Fatalf("missing strings fabricated: %+v", condition.ContractInfo)
+				}
+			}
+		})
+	}
+}
+
+func TestOrderConditionRequestOptionalFields(t *testing.T) {
+	var condition OrderConditionRequest
+	if err := json.Unmarshal([]byte(`{"id":null,"contract_id":null,"contractInfo":{"symbol":"TSLA"}}`), &condition); err != nil {
+		t.Fatal(err)
+	}
+	data, err := json.Marshal(condition)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != "{}" {
+		t.Fatalf("null IDs/response fields leaked: %s", data)
+	}
+	zero := 0
+	contractID := int64(0)
+	condition.ID, condition.ContractID = &zero, &contractID
+	data, err = json.Marshal(condition)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != `{"id":0,"contract_id":0}` {
+		t.Fatalf("explicit zero lost: %s", data)
+	}
+}
+
 // 测试 Order JSON round-trip（响应模型:camelCase)
 func TestOrderJSONRoundTrip(t *testing.T) {
 	original := Order{

@@ -10,22 +10,23 @@ package model
 // 与 Python OrdersParams 对齐。
 // 对应 wire methods: orders / active_orders / inactive_orders / filled_orders
 type OrdersRequest struct {
-	Account     string   `json:"account,omitempty"`
-	SecretKey   string   `json:"secret_key,omitempty"`
-	Market      string   `json:"market,omitempty"`
-	SecType     string   `json:"sec_type,omitempty"`
-	SegType     string   `json:"seg_type,omitempty"`
-	Symbol      string   `json:"symbol,omitempty"`
-	IsBrief     bool     `json:"is_brief,omitempty"`
-	StartDate   int64    `json:"start_date,omitempty"` // ms 时间戳
-	EndDate     int64    `json:"end_date,omitempty"`
-	Limit       int      `json:"limit,omitempty"`
-	States      []string `json:"states,omitempty"` // OrderStatus 值列表
-	ParentId    int64    `json:"parent_id,omitempty"`
-	SortBy      string   `json:"sort_by,omitempty"`
-	ShowCharges *bool    `json:"show_charges,omitempty"` // Python 用 is not None 判断
-	PageToken   string   `json:"page_token,omitempty"`
-	Lang        string   `json:"lang,omitempty"`
+	Account            string   `json:"account,omitempty"`
+	SecretKey          string   `json:"secret_key,omitempty"`
+	Market             string   `json:"market,omitempty"`
+	SecType            string   `json:"sec_type,omitempty"`
+	SegType            string   `json:"seg_type,omitempty"`
+	Symbol             string   `json:"symbol,omitempty"`
+	IsBrief            bool     `json:"is_brief,omitempty"`
+	StartDate          int64    `json:"start_date,omitempty"` // ms 时间戳
+	EndDate            int64    `json:"end_date,omitempty"`
+	Limit              int      `json:"limit,omitempty"`
+	States             []string `json:"states,omitempty"` // OrderStatus 值列表
+	ParentId           int64    `json:"parent_id,omitempty"`
+	SortBy             string   `json:"sort_by,omitempty"`
+	ShowCharges        *bool    `json:"show_charges,omitempty"` // Python 用 is not None 判断
+	PageToken          string   `json:"page_token,omitempty"`
+	Lang               string   `json:"lang,omitempty"`
+	IsConditionalOrder *bool    `json:"is_conditional_order,omitempty"` // nil/false/true 分别保留。
 }
 
 // GetOrderRequest — 按订单 ID 查询单个订单。
