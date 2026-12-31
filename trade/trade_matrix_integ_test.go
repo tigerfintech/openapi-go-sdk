@@ -19,11 +19,17 @@
 // Run with:
 //   make integ
 //   # or: TIGER_RUN_INTEG=true go test -tags=integration -run TestMatrix ./trade/...
+//
+// Conditional-order preview uses the normal integration gate. Its real
+// place/query/modify/cancel flow additionally requires TIGER_CONDITIONAL_WRITE_API=true.
 
 package trade_test
 
 import (
+	"os"
 	"regexp"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -721,6 +727,119 @@ func TestMatrixUsStkIcebergModify(t *testing.T) {
 	}
 
 	cancelTolerant(t, tc, orderID, "US STK ICEBERG modify")
+}
+
+// TestMatrixUsStkConditionalOrder round-trips an explicit trigger-price change.
+// The BUY limit stays far below market, independently of the high trigger price.
+func TestMatrixUsStkConditionalOrder(t *testing.T) {
+	integtest.SkipUnlessEnabled(t)
+	tc := integtest.NewTradeClient(t)
+	qc := integtest.NewQuoteClient(t)
+	const ctx = "US STK conditional order"
+	const originalTriggerPrice = "999999.0000"
+	const amendedTriggerPrice = "888888.0000"
+	// conditions[].id 是下游的条件分组键，必须由调用方显式给出；
+	// SDK 不会按数组下标补齐，缺失时下游返回 bad_request:conditions error。
+	conditionGroup := 1
+	conditions := []model.OrderConditionRequest{{
+		ID:          &conditionGroup,
+		Type:        "PRICE",
+		Value:       originalTriggerPrice,
+		Operator:    "GT",
+		Conjunction: "AND",
+	}}
+	triggerCount := 1
+	order := merge(usStk(), model.OrderRequest{
+		Action: "BUY", OrderType: "LMT", TotalQuantity: 1,
+		LimitPrice: safeBuyPrice,
+	})
+	order.Conditions = conditions
+	order.TriggerCount = &triggerCount
+
+	if !previewOnly(t, tc, qc, order, ctx) {
+		t.Skipf("%s: preview not available in this environment", ctx)
+	}
+	if os.Getenv("TIGER_CONDITIONAL_WRITE_API") != "true" {
+		t.Skip("conditional preview completed; writes require TIGER_CONDITIONAL_WRITE_API=true")
+	}
+
+	var placeRes *model.PlaceOrderResult
+	err := callWithRateLimitRetry(t, ctx, func() error {
+		var e error
+		placeRes, e = tc.PlaceOrder(order)
+		return e
+	})
+	if err != nil {
+		if skipReason := classifyFailure(t, qc, err.Error(), order.Market, ctx); skipReason != "" {
+			t.Skipf("%s: %s", ctx, skipReason)
+		}
+		t.Fatalf("%s: place failed: %v", ctx, err)
+	}
+	if placeRes == nil {
+		t.Fatalf("%s: PlaceOrder returned nil result", ctx)
+	}
+	orderID := placeRes.ID
+	if orderID == 0 {
+		orderID = placeRes.OrderID
+	}
+	if orderID == 0 {
+		t.Fatalf("%s: PlaceOrder returned zero order id", ctx)
+	}
+	t.Logf("%s: placed id=%d", ctx, orderID)
+	defer cancelTolerant(t, tc, orderID, ctx)
+
+	assertTriggerPrice := func(want string) {
+		t.Helper()
+		var stored *model.Order
+		if err := callWithRateLimitRetry(t, ctx+" — query", func() error {
+			var e error
+			stored, e = tc.GetOrder(model.GetOrderRequest{Id: orderID})
+			return e
+		}); err != nil {
+			t.Fatalf("%s: query failed: %v", ctx, err)
+		}
+		if stored == nil || stored.ID != orderID || len(stored.Conditions) != 1 {
+			t.Fatalf("%s: expected order %d with one condition, got %+v", ctx, orderID, stored)
+		}
+		condition := stored.Conditions[0]
+		gotPrice, gotErr := strconv.ParseFloat(condition.Value, 64)
+		wantPrice, wantErr := strconv.ParseFloat(want, 64)
+		if condition.ID == nil || *condition.ID != conditionGroup || condition.Type != "PRICE" ||
+			condition.Operator != "GT" || gotErr != nil || wantErr != nil || gotPrice != wantPrice {
+			t.Fatalf("%s: condition = %+v, want group %d PRICE GT %s", ctx, condition, conditionGroup, want)
+		}
+	}
+	assertTriggerPrice(originalTriggerPrice)
+
+	modification := merge(usStk(), model.OrderRequest{
+		Action: "BUY", OrderType: "LMT", TotalQuantity: 1,
+		LimitPrice: safeBuyPrice,
+	})
+	amendedCondition := conditions[0]
+	amendedCondition.Value = amendedTriggerPrice
+	modification.Conditions = []model.OrderConditionRequest{amendedCondition}
+	var modified *model.OrderIDResult
+	if err := callWithRateLimitRetry(t, ctx+" — modify", func() error {
+		var e error
+		modified, e = tc.ModifyOrder(orderID, modification)
+		return e
+	}); err != nil {
+		if strings.Contains(strings.ToLower(err.Error()), "did not submit any change") {
+			t.Fatalf("%s: explicit trigger-price change was rejected: %v", ctx, err)
+		}
+		if matches(err.Error(), terminalOrderPatterns) {
+			t.Skipf("%s: order reached a terminal state before modify: %v", ctx, err)
+		}
+		if skipReason := classifyFailure(t, qc, err.Error(), order.Market, ctx+" — modify"); skipReason != "" {
+			t.Skipf("%s: %s", ctx, skipReason)
+		}
+		t.Fatalf("%s: modify failed: %v", ctx, err)
+	}
+	if modified == nil || modified.ID != orderID {
+		t.Fatalf("%s: modify receipt does not confirm order %d: %+v", ctx, orderID, modified)
+	}
+	assertTriggerPrice(amendedTriggerPrice)
+	t.Logf("%s: updated trigger price verified for order %d", ctx, orderID)
 }
 
 func TestMatrixUsStkSellShortPreview(t *testing.T) {

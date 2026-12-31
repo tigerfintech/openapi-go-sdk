@@ -5,6 +5,21 @@
 // 单个接口失败不中断后续,最后统计 PASS/FAIL。
 //
 // Run: go run ./examples/trade
+//
+// MOO/MOC 与条件订单参数示例（仅展示构造，未加入下面的真实交易流程）：
+//
+//	moo := model.MOOOrder(cfg.Account, "AAPL", "STK", "BUY", 100)
+//	moc := model.MOCOrder(cfg.Account, "AAPL", "STK", "SELL", 100)
+//	scale, count, group := 0, 4, 1
+//	moo.TotalQuantityScale = &scale
+//	moo.TriggerCount = &count // 同一请求供 PlaceOrder 和 PreviewOrder 使用；nil 不传，不自动填默认值。
+//	moo.Conditions = []model.OrderConditionRequest{{
+//	    ID: &group, Type: string(model.ConditionTypePrice), Value: "100.0000",
+//	    Operator: string(model.ConditionOperatorGE), TradingSessionType: string(model.TradingSessionTypeRTH),
+//	}}
+//	conditional := true
+//	query := model.OrdersRequest{IsConditionalOrder: &conditional} // nil/false/true 分别保留。
+//	// 查询条件用于显式改单时，逐项选择 OrderConditionRequest 的七字段，不包含 ContractInfo。
 package main
 
 import (

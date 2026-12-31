@@ -5,6 +5,23 @@ All notable changes to the Tiger Brokers OpenAPI Go SDK will be documented in th
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-12-31
+
+### Added
+
+- MOO/MOC 原生订单类型与 `MOOOrder`、`MOCOrder` 工厂，复用现有下单和预览方法。
+- `OrderRequest` 的执行时段、可空数量精度、七字段条件列表及显式次数；沿既有接口透传合法输入，缺失时不填默认值。
+- `OrdersRequest.IsConditionalOrder` 可空 Boolean 过滤，以及下单/查询响应中的当前条件和八个可空字符串 `contractInfo` 字段。请求条件模型不包含响应合约信息。
+
+### Changed
+
+- MOO/MOC 工厂默认使用 DAY 和 RTH。订单请求沿用原生 JSON 编码，`outside_rth=false` 时省略该字段，显式设置为 true 时发送 true；不改变普通订单的零值省略行为。
+
+### Compatibility
+
+- 现有方法签名和零值请求编码保持。公开结构体增加字段后，使用无字段名位置字面量的调用方需要改为带字段名的字面量；正式版本与发布另行确定。
+- 美股 STK 支持 MOO/MOC，FCN 仅支持 MOC；受交易时段限制，模拟盘不支持。
+
 ## [0.5.9] - 2026-12-06
 
 ### New

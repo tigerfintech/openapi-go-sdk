@@ -43,17 +43,63 @@ const (
 type OrderType string
 
 const (
-	OrderTypeMKT    OrderType = "MKT"
-	OrderTypeLMT    OrderType = "LMT"
-	OrderTypeSTP    OrderType = "STP"
-	OrderTypeSTPLMT OrderType = "STP_LMT"
-	OrderTypeTRAIL  OrderType = "TRAIL"
-	OrderTypeAM     OrderType = "AM"
-	OrderTypeAL     OrderType = "AL"
+	OrderTypeMKT     OrderType = "MKT"
+	OrderTypeLMT     OrderType = "LMT"
+	OrderTypeSTP     OrderType = "STP"
+	OrderTypeSTPLMT  OrderType = "STP_LMT"
+	OrderTypeTRAIL   OrderType = "TRAIL"
+	OrderTypeAM      OrderType = "AM"
+	OrderTypeAL      OrderType = "AL"
 	OrderTypeTWAP    OrderType = "TWAP"
 	OrderTypeVWAP    OrderType = "VWAP"
 	OrderTypeOCA     OrderType = "OCA"
 	OrderTypeICEBERG OrderType = "ICEBERG"
+	OrderTypeMOO     OrderType = "MOO"
+	OrderTypeMOC     OrderType = "MOC"
+)
+
+// ConditionType 条件价格来源，与委托订单类型分开。
+type ConditionType string
+
+const (
+	ConditionTypePrice    ConditionType = "PRICE"
+	ConditionTypeAskPrice ConditionType = "ASK_PRICE"
+	ConditionTypeBidPrice ConditionType = "BID_PRICE"
+)
+
+// ConditionOperator 条件比较运算符。
+type ConditionOperator string
+
+const (
+	ConditionOperatorEQ ConditionOperator = "EQ"
+	ConditionOperatorNE ConditionOperator = "NE"
+	ConditionOperatorGT ConditionOperator = "GT"
+	ConditionOperatorLT ConditionOperator = "LT"
+	ConditionOperatorGE ConditionOperator = "GE"
+	ConditionOperatorLE ConditionOperator = "LE"
+)
+
+// ConditionConjunction 条件或条件组连接符。
+type ConditionConjunction string
+
+const (
+	ConditionConjunctionAND ConditionConjunction = "AND"
+	ConditionConjunctionOR  ConditionConjunction = "OR"
+)
+
+// TradingSessionType 执行或触发时段；根委托和每个条件分别设置。
+type TradingSessionType string
+
+const (
+	TradingSessionTypePreRthPost TradingSessionType = "PRE_RTH_POST"
+	TradingSessionTypePreRth     TradingSessionType = "PRE_RTH"
+	TradingSessionTypeRthPost    TradingSessionType = "RTH_POST"
+	TradingSessionTypeOvernight  TradingSessionType = "OVERNIGHT"
+	TradingSessionTypeRTH        TradingSessionType = "RTH"
+	TradingSessionTypeFull       TradingSessionType = "FULL"
+	TradingSessionTypeHkAuc      TradingSessionType = "HK_AUC"
+	TradingSessionTypeHkCts      TradingSessionType = "HK_CTS"
+	TradingSessionTypeHkAucCts   TradingSessionType = "HK_AUC_CTS"
 )
 
 // PriceType 冰山单价格类型

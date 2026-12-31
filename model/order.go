@@ -89,8 +89,12 @@ type Order struct {
 	CanCancel           bool     `json:"canCancel,omitempty"`
 	IsOpen              bool     `json:"isOpen,omitempty"`
 	OrderDiscount       float64  `json:"orderDiscount,omitempty"`
-	TradingSessionType string  `json:"tradingSessionType,omitempty"`
-	LatestPrice        float64 `json:"latestPrice,omitempty"`
+	TradingSessionType  string   `json:"tradingSessionType,omitempty"`
+	LatestPrice         float64  `json:"latestPrice,omitempty"`
+	// 当前条件，保持返回的分组 ID 和列表顺序。
+	Conditions []OrderCondition `json:"conditions,omitempty"`
+	// 触发次数，可选，由交易系统返回。
+	TriggerCount *int `json:"triggerCount,omitempty"`
 	// 冰山单：展示数量
 	DisplaySize int64 `json:"displaySize,omitempty"`
 	// 冰山单：最小展示数量
@@ -103,6 +107,31 @@ type Order struct {
 	StartTime int64 `json:"startTime,omitempty"`
 	// 冰山单：生效结束时间（epoch ms）
 	EndTime int64 `json:"endTime,omitempty"`
+}
+
+// OrderCondition 当前条件响应；请求请使用 OrderConditionRequest。
+type OrderCondition struct {
+	ID                 *int                   `json:"id,omitempty"`
+	Type               string                 `json:"type,omitempty"`
+	Value              string                 `json:"value,omitempty"`
+	Operator           string                 `json:"operator,omitempty"`
+	Conjunction        string                 `json:"conjunction,omitempty"`
+	ContractID         *int64                 `json:"contractId,omitempty"`
+	TradingSessionType string                 `json:"tradingSessionType,omitempty"`
+	ContractInfo       *ConditionContractInfo `json:"contractInfo,omitempty"`
+}
+
+// ConditionContractInfo 触发合约信息，仅来自响应；不回填主委托合约。
+// 可空字符串保留空串、expiry/strike 的原始格式及精度。
+type ConditionContractInfo struct {
+	SecType                  *string `json:"secType,omitempty"`
+	Symbol                   *string `json:"symbol,omitempty"`
+	Expiry                   *string `json:"expiry,omitempty"`
+	Strike                   *string `json:"strike,omitempty"`
+	Market                   *string `json:"market,omitempty"`
+	Right                    *string `json:"right,omitempty"`
+	ContractMajorDescription *string `json:"contractMajorDescription,omitempty"`
+	ContractExtraDescription *string `json:"contractExtraDescription,omitempty"`
 }
 
 // OrderLeg 附加订单（止盈/止损）- 响应模型
@@ -236,6 +265,25 @@ type OrderRequest struct {
 	ContractLegs []ContractLegRequest `json:"contract_legs,omitempty"`
 	// 组合单类型（如 MLEG）
 	ComboType string `json:"combo_type,omitempty"`
+	// 数量精度；nil 不传，显式 0 仍保留。
+	TotalQuantityScale *int `json:"total_quantity_scale,omitempty"`
+	// 显式触发次数；nil 不传，不自动填默认值。
+	// 沿既有接口透传，交易系统决定是否使用。
+	TriggerCount *int `json:"trigger_count,omitempty"`
+	// 创建或显式修改时提交的条件，省略时不从旧单回填。
+	Conditions []OrderConditionRequest `json:"conditions,omitempty"`
+}
+
+// OrderConditionRequest 条件请求的七个字段，不包含响应合约信息。
+type OrderConditionRequest struct {
+	// 分组标识，可重复，与列表索引和条件合约 ID 分开。
+	ID                 *int   `json:"id,omitempty"`
+	Type               string `json:"type,omitempty"`
+	Value              string `json:"value,omitempty"` // 保留原数值字符串精度。
+	Operator           string `json:"operator,omitempty"`
+	Conjunction        string `json:"conjunction,omitempty"`
+	ContractID         *int64 `json:"contract_id,omitempty"`
+	TradingSessionType string `json:"trading_session_type,omitempty"`
 }
 
 // ContractLegRequest 多腿期权单腿定义（MLEG 子腿，对应 Java ContractLeg）

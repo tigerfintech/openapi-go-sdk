@@ -92,11 +92,39 @@ func TestOrderTypeValues(t *testing.T) {
 		{"TWAP", OrderTypeTWAP, "TWAP"},
 		{"VWAP", OrderTypeVWAP, "VWAP"},
 		{"OCA", OrderTypeOCA, "OCA"},
+		{"MOO", OrderTypeMOO, "MOO"},
+		{"MOC", OrderTypeMOC, "MOC"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			if string(tt.val) != tt.want {
 				t.Errorf("OrderType %s = %q, want %q", tt.name, tt.val, tt.want)
+			}
+		})
+	}
+}
+
+// TradingSessionType enum values.
+func TestTradingSessionTypeValues(t *testing.T) {
+	tests := []struct {
+		name string
+		val  TradingSessionType
+		want string
+	}{
+		{"PRE_RTH_POST", TradingSessionTypePreRthPost, "PRE_RTH_POST"},
+		{"PRE_RTH", TradingSessionTypePreRth, "PRE_RTH"},
+		{"RTH_POST", TradingSessionTypeRthPost, "RTH_POST"},
+		{"OVERNIGHT", TradingSessionTypeOvernight, "OVERNIGHT"},
+		{"RTH", TradingSessionTypeRTH, "RTH"},
+		{"FULL", TradingSessionTypeFull, "FULL"},
+		{"HK_AUC", TradingSessionTypeHkAuc, "HK_AUC"},
+		{"HK_CTS", TradingSessionTypeHkCts, "HK_CTS"},
+		{"HK_AUC_CTS", TradingSessionTypeHkAucCts, "HK_AUC_CTS"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if string(tt.val) != tt.want {
+				t.Errorf("TradingSessionType %s = %q, want %q", tt.name, tt.val, tt.want)
 			}
 		})
 	}
